@@ -84,7 +84,7 @@ Every open finding has a weight: critical 10, high 7, medium 4, low 2, informati
 
 Sentinel Studio is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a finding gains a field, or the score is worked out in another way, the book’s account of how to write a finding up is checked against it. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The fields added to the register, and changes in how the score is worked out, show what the section of the book on managing findings to closure should say. It adds:
 
 - The order of treatment by severity, and who may accept a risk and until when (chapter 5, Principles of Security Engineering and Risk)
 - A pattern for writing up a finding from a test: its impact, its evidence, its owner and the steps that close it (chapter 20, Offensive Security and Assurance)
@@ -100,13 +100,13 @@ The [About page](https://siteq8.github.io/sentinel-studio/about/) shows where ea
 
 <a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-&rlm;Sentinel Studio سجل في المتصفح لمن يجري تقييما أمنيا، يكتب فيه كل ملاحظة ومعها دليلها والمسؤول عنها، ثم يطبع تقريره.
+&rlm;Sentinel Studio سجل في المتصفح لمن يجري تقييما أمنيا، يكتب فيه كل ملاحظة بدليلها والمسؤول عنها، ثم يطبع تقريره.
 
 أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-إذا أضيف إلى الملاحظة حقل جديد أو تغير حساب الدرجة في الأداة، يراجع على ذلك شرح كتابة الملاحظات في الكتاب.
+تدل الحقول التي تزاد في السجل وطريقة حساب الدرجة على ما ينبغي أن يذكره الكتاب في كتابة الملاحظات.
 
 - ترتيب المعالجة بحسب الخطورة، ومتى يقبل الخطر ومن يقرر ذلك (الفصل 3، إدارة المخاطر)
 - نموذج لكتابة ملاحظة اختبار الاختراق: أثرها ودليلها والمسؤول عنها وخطوات إصلاحها (الفصل 9، أمن التطبيقات والتطوير الآمن)
