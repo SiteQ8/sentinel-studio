@@ -1,58 +1,124 @@
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
+    <img src="about/logo.svg" height="84" alt="Sentinel Studio">
+  </picture>
+</p>
+<!-- /logo -->
+
 # Sentinel Studio
 
-Sentinel Studio is a polished, static cybersecurity assessment reporting dashboard. It helps authorized teams organize findings, communicate risk, model conceptual attack paths, and export a printable assessment record, without sending assessment data to a server.
+Sentinel Studio is a page for writing up a security assessment. Each finding goes in with its impact, its evidence, its owner and its state. The page puts the open ones in order, works out a score and prints a report. It has no server and sends nothing anywhere.
 
-> **Demonstration notice:** The included Northstar engagement, assets, evidence, coverage, and findings are entirely fictional sample data. Sentinel Studio does not scan targets, run exploits, validate vulnerabilities, or independently verify security controls.
+Open it at **https://siteq8.github.io/sentinel-studio/**. It starts with a sample, the review of a made up company called Northstar.
 
-## Features
+![The overview with the sample assessment](about/shot-en.webp)
 
-- Executive risk summary, severity distribution, and remediation progress
-- Searchable and filterable findings register
-- Detailed impact, evidence, remediation, and reference views
-- Create, edit, and delete custom findings saved to browser `localStorage`
-- Scope, rules of engagement, and asset inventory views
-- Interactive, educational attack-path visualization
-- Plain-language security knowledge cards
-- Validated JSON export/import (2 MB import limit)
-- Print-optimized assessment report
-- Responsive layout and basic keyboard/accessibility support
-- No build process, analytics, network requests, or runtime dependencies
+## Run it on your own machine
 
-## Run locally
+Open `index.html` in a browser, or serve the folder:
 
-No installation or build is required. Open `index.html` directly in a modern browser, or serve the directory with any static HTTP server.
-
-For example, if an HTTP server is already available on your machine:
-
-```sh
+```bash
+git clone https://github.com/SiteQ8/sentinel-studio.git
 cd sentinel-studio
-npx serve .
+python3 -m http.server 8000     # http://localhost:8000
 ```
 
-`npx` is not a project dependency; it is only one optional way to serve static files. Direct file access works for core features.
+There is nothing to install or build.
 
-## Data and privacy
+## The five views
 
-Findings are stored under the `sentinel-studio-findings-v1` key in the current browser's local storage. Data does not leave the browser unless the user explicitly exports a JSON file or prints the report. Clearing site data removes custom records. Export important work regularly.
+| View | What you find there |
+|---|---|
+| Overview | The score, the open findings by severity, the four to fix first and how many are closed |
+| Findings | The register. Search it, filter it by severity and state, and add, change or delete a finding |
+| Scope | The dates, the rules of engagement and the assets of the review |
+| Attack paths | A drawing of how two of the sample findings could lead to harm |
+| Guidance | Short notes on rating, closing and accepting a finding, and on keeping evidence |
 
-Imported files must contain either a Sentinel Studio export object with a `findings` array or a findings array. Records are schema-checked before import. Treat exported reports as potentially sensitive and protect them according to your organization's policies.
+## The score
 
-## GitHub Pages
+Every open finding has a weight: critical 10, high 7, medium 4, low 2, informational 0. The score is the mean of these weights out of 100. From 75 it reads critical, from 50 elevated, from 25 moderate, and below that low. Resolved findings and accepted risks are left out.
 
-GitHub Pages is configured for branch-based publishing from the `main` branch at the repository root. The pre-rendered content in `index.html` ensures the executive summary, findings register, and educational views remain useful as a static page.
+## Import, export and print
 
-Some GitHub connector safety layers may filter script elements while writing a remote `index.html`. If the deployed page is missing its script include, the page will remain a polished static report but interactive filtering, local storage, import/export, and dialogs will not be enabled. The repository owner should add a normal deferred script element that loads `app.js` immediately before the closing body tag in the remote `index.html`.
+**Export** saves every finding to a JSON file. **Import** reads such a file, or a plain list of findings, up to 2 MB, and replaces what is on the page. A record that lacks a required field is refused, and then nothing is imported.
 
-The local project intentionally retains its existing `app.js` script tag.
+```json
+{
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Sessions stay open longer than the policy allows",
+      "severity": "High",
+      "status": "Open",
+      "asset": "portal.northstar.example",
+      "owner": "Identity Team",
+      "impact": "A session that stays open gives more time to whoever finds a lost device.",
+      "evidence": "The test account was still signed in after 12 hours.",
+      "remediation": "Set an absolute limit and an idle limit on the server.",
+      "references": ["https://cheatsheetseries.owasp.org/"],
+      "tags": ["session"]
+    }
+  ]
+}
+```
 
-## Security and appropriate use
+`severity` is Critical, High, Medium, Low or Informational. `status` is Open, In progress, Resolved or Risk accepted. `owner`, `references` and `tags` may be left out.
 
-Use Sentinel Studio only to document work you are authorized to perform. It contains no active scanner or exploit capability. See [SECURITY.md](SECURITY.md) for vulnerability reporting and security design notes.
+**Print** gives the overview and the register, on paper or as a PDF.
 
-## Browser support
+## Limits
 
-Current versions of Chrome, Edge, Firefox, and Safari are recommended. The application uses native HTML dialogs, CSS custom properties, local storage, and standard browser file APIs.
+- It records what people found. It does not scan, test or verify anything.
+- The score is a mean, so many small findings bring it down. Read it beside the list, never alone.
+- The scope, the coverage figures and the attack path are text in `index.html`. Change them there to describe your own review, and change the name of the engagement in `exportData` in `app.js`.
+- The printed report has one line for each finding, without its evidence and its steps.
+- The findings are kept in the local storage of one browser, under `sentinel-studio-findings-v1`. They are not encrypted and are lost when the site data is cleared, so export your work and leave out passwords and personal data.
+
+<!-- about -->
+## The author and the book
+
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+
+Sentinel Studio is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a finding gains a field, or the score is worked out in another way, the book’s account of how to write a finding up is checked against it. It adds:
+
+- The order of treatment by severity, and who may accept a risk and until when (chapter 5, Principles of Security Engineering and Risk)
+- A pattern for writing up a finding from a test: its impact, its evidence, its owner and the steps that close it (chapter 20, Offensive Security and Assurance)
+- What is agreed before a test: the scope, the dates and what the tester must not do (chapter 20, Offensive Security and Assurance)
+
+The [About page](https://siteq8.github.io/sentinel-studio/about/) shows where each of these lands in the book.
+
+<br clear="both">
+
+<div dir="rtl">
+
+## عن الأداة والكتاب
+
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+
+Sentinel Studio سجل في المتصفح لمن يجري تقييما أمنيا، يكتب فيه كل ملاحظة ومعها دليلها والمسؤول عنها، ثم يطبع تقريره.
+
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+
+إذا أضيف إلى الملاحظة حقل جديد أو تغير حساب الدرجة في الأداة، يراجع على ذلك شرح كتابة الملاحظات في الكتاب.
+
+- ترتيب المعالجة بحسب الخطورة، ومتى يقبل الخطر ومن يقرر ذلك (الفصل 3، إدارة المخاطر)
+- نموذج لكتابة ملاحظة اختبار الاختراق: أثرها ودليلها والمسؤول عنها وخطوات إصلاحها (الفصل 9، أمن التطبيقات والتطوير الآمن)
+- ما يتفق عليه قبل الاختبار من نطاق وتواريخ وما لا يجوز فعله (الفصل 9، أمن التطبيقات والتطوير الآمن)
+
+في [صفحة عن الأداة](https://siteq8.github.io/sentinel-studio/about/ar/) موضع كل إضافة من فصول الكتاب.
+
+<br clear="both">
+
+</div>
+<!-- /about -->
 
 ## License
 
-Released under the [MIT License](LICENSE).
+MIT, see [LICENSE](LICENSE). To report a security problem, see [SECURITY.md](SECURITY.md).

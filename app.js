@@ -1,106 +1,109 @@
 "use strict";
 
 const STORAGE_KEY = "sentinel-studio-findings-v1";
-const severityWeights = { Critical: 10, High: 7, Medium: 4, Low: 2, Informational: 0 };
-const severityColors = { Critical: "#ff4d6d", High: "#ff8a4c", Medium: "#f4c95d", Low: "#55b4e9", Informational: "#9eacc0" };
+const WEIGHTS = { Critical: 10, High: 7, Medium: 4, Low: 2, Informational: 0 };
+const STATES = ["Open", "In progress", "Resolved", "Risk accepted"];
+const CLOSED = ["Resolved", "Risk accepted"];
 
-// Clearly fictional demonstration records. These are reporting examples, not scan results.
+// The sample assessment. Northstar and everything in it are made up.
 const sampleFindings = [
   {
-    id: "F-001", title: "Session lifetime exceeds policy", severity: "High", asset: "portal.northstar.example",
+    id: "F-001", title: "Sessions stay open longer than the policy allows", severity: "High", asset: "portal.northstar.example",
     status: "Open", owner: "Identity Team", tags: ["session", "authentication", "OWASP"],
-    impact: "Long-lived authenticated sessions increase the window in which a lost or unattended device could be used to access a fictional customer account. Additional user interaction and an existing valid session would be required.",
-    evidence: "Sample observation: the demonstration test account remained authenticated after the fictional 12-hour policy threshold. No session tokens or personal data were retained.",
-    remediation: "Enforce absolute and idle session limits at the server, invalidate sessions after sensitive account changes, and require re-authentication for high-impact actions. Verify behavior across web and API clients.",
+    impact: "A session that stays open gives more time to whoever finds a lost or unattended device. They would still need a device that is already signed in.",
+    evidence: "The test account was still signed in after the 12 hours the policy allows. No session tokens or personal data were kept.",
+    remediation: "Set an absolute limit and an idle limit on the server, end the sessions when something sensitive changes in the account, and ask for the password again before important actions. Check the result on the web and on the API.",
     references: ["https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"]
   },
   {
-    id: "F-002", title: "Cloud administration lacks phishing-resistant MFA", severity: "Critical", asset: "ns-production",
+    id: "F-002", title: "Cloud administrators sign in without phishing-resistant MFA", severity: "Critical", asset: "ns-production",
     status: "In progress", owner: "Cloud Platform", tags: ["identity", "cloud", "MFA"],
-    impact: "If a privileged credential were separately compromised, a weaker second factor may not provide sufficient protection against modern phishing. Administrative access could affect the confidentiality, integrity, and availability of fictional cloud resources.",
-    evidence: "Sample configuration review: two fictional emergency administrator accounts permit a legacy one-time-password factor. No authentication attempts were performed.",
-    remediation: "Require phishing-resistant authentication such as passkeys or hardware-backed FIDO2 keys for privileged roles. Restrict emergency accounts, monitor their use, and maintain a tested recovery process.",
+    impact: "If the password of an administrator were stolen, a one-time code would not stop a modern phishing page. That account can read, change and switch off everything in the cloud tenant.",
+    evidence: "Two emergency administrator accounts accept a one-time password as their second factor. Nobody tried to sign in with them.",
+    remediation: "Require passkeys or FIDO2 hardware keys for administrators. Limit the emergency accounts, watch their use, and test the way back in when a key is lost.",
     references: ["https://www.cisa.gov/resources-tools/resources/implementing-phishing-resistant-mfa"]
   },
   {
-    id: "F-003", title: "API errors disclose internal component names", severity: "Medium", asset: "api.northstar.example",
-    status: "Open", owner: "API Engineering", tags: ["API", "error-handling", "CWE-209"],
-    impact: "Verbose error metadata can help an attacker understand internal architecture and refine subsequent attempts. The sampled information did not include credentials or customer records.",
-    evidence: "Sample observation: a malformed request returned a fictional package name and internal service identifier in the JSON error response. Values were redacted in retained notes.",
-    remediation: "Return stable, generic client error messages and correlation identifiers. Keep detailed diagnostics in access-controlled server logs, and test exception handlers at trust boundaries.",
+    id: "F-003", title: "API errors show the names of internal components", severity: "Medium", asset: "api.northstar.example",
+    status: "Open", owner: "API Engineering", tags: ["API", "errors", "CWE-209"],
+    impact: "The names help an attacker understand how the system is built and choose the next step. The errors held no passwords and no customer records.",
+    evidence: "A malformed request came back with the name of a package and of an internal service in the JSON error. The values are covered in the notes.",
+    remediation: "Answer every error with a general message and a number to look it up by. Keep the details in server logs that few people can read, and test the error handling where one system meets another.",
     references: ["https://cwe.mitre.org/data/definitions/209.html", "https://owasp.org/API-Security/"]
   },
   {
-    id: "F-004", title: "Content Security Policy permits broad script sources", severity: "Medium", asset: "portal.northstar.example",
-    status: "Risk accepted", owner: "Web Platform", tags: ["browser", "CSP", "defense-in-depth"],
-    impact: "A permissive policy reduces defense in depth if a separate script-injection flaw is introduced. This condition alone does not demonstrate script execution or compromise.",
-    evidence: "Sample header review: the fictional policy allows a broad third-party content domain and inline styles. No injection testing was conducted.",
-    remediation: "Inventory required origins, remove unused sources, prefer nonces or hashes for scripts, and deploy changes in report-only mode before enforcement. Review third-party dependencies.",
+    id: "F-004", title: "The content security policy trusts too many script sources", severity: "Medium", asset: "portal.northstar.example",
+    status: "Risk accepted", owner: "Web Platform", tags: ["browser", "CSP"],
+    impact: "If another flaw ever let someone inject a script, this policy would not stop it. On its own it shows no script running and no breach.",
+    evidence: "The policy allows a whole content network and inline styles. No injection was tried.",
+    remediation: "List the sources the site needs and remove the rest. Use nonces or hashes for scripts, and run the new policy in report-only mode before it is enforced.",
     references: ["https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP"]
   },
   {
-    id: "F-005", title: "Dormant workforce accounts retained beyond offboarding target", severity: "High", asset: "id.northstar.example",
-    status: "Resolved", owner: "People Operations", tags: ["IAM", "lifecycle", "accounts"],
-    impact: "Unnecessary active accounts expand the identity attack surface and could retain access inconsistent with current business need.",
-    evidence: "Sample review: three fictional accounts were active more than 30 days after their synthetic end dates. Account identifiers were not retained in this demonstration.",
-    remediation: "Automate authoritative offboarding, disable access promptly, revoke active sessions, and reconcile identity records on a scheduled basis. Track exceptions with an owner and expiration.",
+    id: "F-005", title: "Accounts of people who left are still active", severity: "High", asset: "id.northstar.example",
+    status: "Resolved", owner: "People Operations", tags: ["IAM", "accounts"],
+    impact: "Every account nobody needs is one more way in, and it keeps permissions its owner should no longer have.",
+    evidence: "Three accounts were active more than 30 days after the end dates of their owners.",
+    remediation: "Tie the closing of accounts to the leaving date in the staff system, end open sessions on the same day, and compare the two lists every month. Give each exception an owner and an end date.",
     references: ["https://www.cisecurity.org/controls/account-management"]
   },
   {
-    id: "F-006", title: "Security contact file is not published", severity: "Low", asset: "portal.northstar.example",
+    id: "F-006", title: "No contact is published for reporting a security problem", severity: "Low", asset: "portal.northstar.example",
     status: "Open", owner: "Security", tags: ["disclosure", "security.txt"],
-    impact: "Researchers may have difficulty finding an approved reporting channel, potentially delaying responsible disclosure of a security concern.",
-    evidence: "Sample observation: the fictional /.well-known/security.txt path returned a generic not-found response.",
-    remediation: "Publish a current security.txt file with a monitored contact, policy URL, expiration date, and preferred languages. Establish internal intake and triage ownership.",
+    impact: "Someone who finds a problem may not know whom to tell, and the fix waits.",
+    evidence: "The address /.well-known/security.txt answers that the page does not exist.",
+    remediation: "Publish a security.txt file with an address someone reads, a link to the policy and an expiry date. Decide who receives the reports.",
     references: ["https://www.rfc-editor.org/rfc/rfc9116"]
   },
   {
-    id: "F-007", title: "Audit log retention is shorter than investigation objective", severity: "Medium", asset: "ns-production",
+    id: "F-007", title: "Logs are deleted before an investigation would need them", severity: "Medium", asset: "ns-production",
     status: "In progress", owner: "Detection Team", tags: ["logging", "cloud", "IR"],
-    impact: "A short retention period can limit historical investigation, evidence preservation, and timeline reconstruction after a delayed detection.",
-    evidence: "Sample configuration review: management-event logs are retained for 30 days while the fictional investigation objective is 90 days.",
-    remediation: "Align retention with legal, privacy, and incident-response requirements. Protect centralized logs from alteration, monitor ingestion health, and test retrieval.",
+    impact: "When an intrusion is found late, the first weeks of it are already gone and the order of events cannot be rebuilt.",
+    evidence: "Management events are kept for 30 days, and the incident plan asks for 90.",
+    remediation: "Keep the logs as long as the law and the incident plan ask. Store them where they cannot be changed, raise an alert when they stop arriving, and practise getting an old one back.",
     references: ["https://www.cisa.gov/resources-tools/resources/best-practices-event-logging-and-threat-detection"]
   },
   {
-    id: "F-008", title: "Dependency inventory has incomplete ownership metadata", severity: "Low", asset: "api.northstar.example",
-    status: "Resolved", owner: "AppSec", tags: ["supply-chain", "inventory", "SBOM"],
-    impact: "Missing ownership can delay assessment and upgrades when a dependency advisory is published. No vulnerable dependency was identified by this sample record.",
-    evidence: "Sample document review: 18% of fictional direct dependencies lacked a named maintenance team in the inventory.",
-    remediation: "Assign service and dependency ownership, generate inventories in delivery workflows, and define response targets based on exploitability and business context.",
+    id: "F-008", title: "Some software components have no named owner", severity: "Low", asset: "api.northstar.example",
+    status: "Resolved", owner: "AppSec", tags: ["supply chain", "SBOM"],
+    impact: "When an advisory comes out nobody knows who should update the component. No vulnerable component was found.",
+    evidence: "18% of the direct dependencies had no team beside them in the inventory.",
+    remediation: "Name an owner for every service and dependency, build the inventory in the release pipeline, and agree how fast each level of advisory is handled.",
     references: ["https://www.cisa.gov/sbom"]
   }
 ];
 
-let findings = loadFindings();
-let currentFindingId = null;
-let lastFocusedElement = null;
-let activeSeverity = "All";
+const pathNotes = {
+  "Public web portal": "The way in. Being on the internet is not a weakness by itself.",
+  "Weak session policy": "A session that stays open too long keeps its access when someone else gets hold of it.",
+  "Verbose API errors": "Details in an error message help an attacker plan. They do not give access.",
+  "Authenticated account": "The model assumes that a valid session is already in the wrong hands. Nobody tried this during the review.",
+  "Sensitive records": "How much can be read depends on what this account is allowed to see.",
+  "Account actions": "How much can be changed depends on what the account may do, and on whether sensitive steps ask for the password again."
+};
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const slug = value => value.toLowerCase().replace(/\s+/g, "-");
+const isOpen = finding => !CLOSED.includes(finding.status);
+
+let findings = loadFindings();
+let currentFindingId = null;
+let activeSeverity = "All";
 
 function loadFindings() {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) return structuredCloneSafe(sampleFindings);
-    const parsed = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed : structuredCloneSafe(sampleFindings);
-  } catch {
-    return structuredCloneSafe(sampleFindings);
-  }
-}
-
-function structuredCloneSafe(data) {
-  return JSON.parse(JSON.stringify(data));
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(stored)) return stored;
+  } catch { /* nothing usable is stored, so the sample is shown */ }
+  return JSON.parse(JSON.stringify(sampleFindings));
 }
 
 function saveFindings() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(findings));
   } catch {
-    toast("Could not save to browser storage.", "error");
+    say("The browser did not save the change.", true);
   }
 }
 
@@ -111,166 +114,135 @@ function el(tag, className, text) {
   return node;
 }
 
-function renderAll() {
-  renderFindings();
-  renderDashboard();
-  $("#navFindingCount").textContent = findings.filter(f => !["Resolved", "Risk accepted"].includes(f.status)).length;
+function opener(finding) {
+  const button = el("button", "", finding.title);
+  button.type = "button";
+  button.addEventListener("click", event => { event.stopPropagation(); openDrawer(finding.id); });
+  return button;
 }
 
-function renderDashboard() {
-  const active = findings.filter(f => !["Resolved", "Risk accepted"].includes(f.status));
-  const counts = Object.fromEntries(Object.keys(severityWeights).map(s => [s, active.filter(f => f.severity === s).length]));
-  const possible = Math.max(active.length * 10, 10);
-  const risk = Math.min(100, Math.round(active.reduce((sum, f) => sum + (severityWeights[f.severity] || 0), 0) / possible * 100));
-  const label = risk >= 75 ? "Critical" : risk >= 50 ? "Elevated" : risk >= 25 ? "Moderate" : "Low";
-  const color = risk >= 75 ? severityColors.Critical : risk >= 50 ? severityColors.High : risk >= 25 ? severityColors.Medium : severityColors.Low;
-  $("#riskScore").textContent = risk;
-  $("#riskLabel").textContent = label;
-  $("#riskLabel").style.color = color;
-  $("#riskLabel").style.background = `${color}18`;
-  $("#riskGauge").style.setProperty("--risk-angle", `${risk * 3.6}deg`);
-  $("#riskGauge").style.background = `conic-gradient(${color} 0deg, ${color} ${risk * 3.6}deg, var(--surface-3) ${risk * 3.6}deg)`;
-  $("#riskHeadline").textContent = `${label} residual exposure`;
-  $("#riskDescription").textContent = active.length ? `${active.length} active finding${active.length === 1 ? "" : "s"} require review.` : "No active findings remain.";
+/* ---------- overview ---------- */
 
-  const max = Math.max(...Object.values(counts), 1);
-  const bars = $("#severityBars");
-  bars.replaceChildren();
-  ["Critical", "High", "Medium", "Low"].forEach(severity => {
-    const row = el("div", "severity-row");
-    row.append(el("span", "", severity));
-    const track = el("div", "severity-track");
-    const fill = el("i", "severity-fill");
-    fill.style.width = `${counts[severity] / max * 100}%`;
-    fill.style.background = severityColors[severity];
+function renderAll() {
+  renderFindings();
+  renderOverview();
+  $("#navFindingCount").textContent = findings.filter(isOpen).length;
+}
+
+function renderOverview() {
+  const open = findings.filter(isOpen);
+  const score = open.length ? Math.round(open.reduce((sum, f) => sum + (WEIGHTS[f.severity] || 0), 0) / open.length * 10) : 0;
+  const level = score >= 75 ? 3 : score >= 50 ? 2 : score >= 25 ? 1 : 0;
+  $("#riskScore").textContent = score;
+  $("#riskLabel").textContent = ["low", "moderate", "elevated", "critical"][level];
+  $("#riskScale").style.setProperty("--at", `${score}%`);
+  $$("#riskScale li").forEach((item, index) => item.classList.toggle("here", index === level));
+  $("#riskDescription").textContent = open.length
+    ? `${open.length} ${open.length === 1 ? "finding is" : "findings are"} open. The score is the mean of their weights: critical\u00a010, high\u00a07, medium\u00a04 and low\u00a02.`
+    : "No finding is open.";
+
+  const counts = ["Critical", "High", "Medium", "Low"].map(severity => [severity, open.filter(f => f.severity === severity).length]);
+  const most = Math.max(...counts.map(([, count]) => count), 1);
+  $("#severityBars").replaceChildren(...counts.map(([severity, count]) => {
+    const row = el("div");
+    const track = el("div", "track");
+    const fill = el("i", slug(severity));
+    fill.style.setProperty("--w", `${count / most * 100}%`);
     track.append(fill);
-    row.append(track, el("strong", "", counts[severity]));
-    bars.append(row);
-  });
+    row.append(el("span", "", severity), track, el("b", "", count));
+    return row;
+  }));
 
   const resolved = findings.filter(f => f.status === "Resolved").length;
   const accepted = findings.filter(f => f.status === "Risk accepted").length;
-  const progress = findings.length ? Math.round(resolved / findings.length * 100) : 0;
-  $("#progressPercent").textContent = `${progress}%`;
-  $("#progressRing").style.setProperty("--progress-angle", `${progress * 3.6}deg`);
-  $("#resolvedCount").textContent = resolved;
-  $("#acceptedCount").textContent = accepted;
-  $("#openCount").textContent = active.length;
-
-  const priorityList = $("#priorityList");
-  priorityList.replaceChildren();
-  [...active].sort((a, b) => severityWeights[b.severity] - severityWeights[a.severity]).slice(0, 4).forEach(finding => {
-    const item = el("div", "priority-item");
-    item.tabIndex = 0;
-    item.setAttribute("role", "button");
-    item.setAttribute("aria-label", `Open ${finding.title}`);
-    const dot = el("i", "priority-dot");
-    dot.style.background = severityColors[finding.severity];
-    const copy = el("div");
-    copy.append(el("h3", "", finding.title), el("p", "", `${finding.id} · ${finding.asset} · ${finding.owner || "Unassigned"}`));
-    item.append(dot, copy, el("span", "", "→"));
-    item.addEventListener("click", () => openDrawer(finding.id));
-    item.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openDrawer(finding.id); }
-    });
-    priorityList.append(item);
+  [["resolved", resolved], ["accepted", accepted], ["open", open.length]].forEach(([name, count]) => {
+    $(`#${name}Count`).textContent = count;
+    const piece = $(`#progressBar .${name}`);
+    piece.style.flexGrow = count;
+    piece.hidden = !count;
   });
-  if (!priorityList.children.length) priorityList.append(el("p", "muted", "No active remediation items."));
+
+  const first = [...open].sort((a, b) => WEIGHTS[b.severity] - WEIGHTS[a.severity]).slice(0, 4).map(finding => {
+    const item = el("li");
+    item.append(opener(finding), el("b", slug(finding.severity), finding.severity), el("small", "", [finding.id, finding.asset, finding.owner || "no owner yet"].join(", ")));
+    return item;
+  });
+  $("#priorityList").replaceChildren(...(first.length ? first : [el("li", "soft", "Nothing is waiting.")]));
 }
 
-function getFilteredFindings() {
+/* ---------- register ---------- */
+
+function filteredFindings() {
   const query = $("#searchInput").value.trim().toLowerCase();
   const status = $("#statusFilter").value;
   return findings.filter(f => {
-    const haystack = [f.id, f.title, f.asset, f.owner, ...(f.tags || [])].join(" ").toLowerCase();
-    return (!query || haystack.includes(query)) &&
+    const words = [f.id, f.title, f.asset, f.owner, ...(f.tags || [])].join(" ").toLowerCase();
+    return (!query || words.includes(query)) &&
       (activeSeverity === "All" || f.severity === activeSeverity) &&
       (status === "All" || f.status === status);
   });
 }
 
 function renderFindings() {
-  const filtered = getFilteredFindings();
-  const tbody = $("#findingsTable");
-  tbody.replaceChildren();
-  filtered.forEach(finding => {
+  const shown = filteredFindings();
+  $("#findingsTable").replaceChildren(...shown.map(finding => {
     const row = el("tr");
-    row.tabIndex = 0;
-    const titleCell = el("td", "finding-title-cell");
-    titleCell.append(el("strong", "", finding.title), el("span", "", finding.id));
-    const severityCell = el("td");
-    severityCell.append(el("span", `severity ${slug(finding.severity)}`, finding.severity));
-    const statusCell = el("td");
-    statusCell.append(el("span", `status ${slug(finding.status)}`, finding.status));
-    const actionCell = el("td");
-    const action = el("button", "row-action", "•••");
-    action.setAttribute("aria-label", `Open ${finding.title}`);
-    actionCell.append(action);
-    row.append(titleCell, severityCell, el("td", "", finding.asset), statusCell, el("td", "", finding.owner || "Unassigned"), actionCell);
+    const title = el("td");
+    title.append(opener(finding), el("small", "", finding.id));
+    const severity = el("td");
+    severity.append(el("b", slug(finding.severity), finding.severity));
+    row.append(title, severity, el("td", "", finding.asset), el("td", "", finding.status), el("td", "", finding.owner || "No owner yet"));
     row.addEventListener("click", () => openDrawer(finding.id));
-    row.addEventListener("keydown", event => {
-      if (event.key === "Enter") openDrawer(finding.id);
-    });
-    tbody.append(row);
-  });
-  $("#allCount").textContent = findings.length;
-  $("#resultCount").textContent = `${filtered.length} of ${findings.length} findings`;
-  $("#emptyState").hidden = filtered.length > 0;
+    return row;
+  }));
+  $("#resultCount").textContent = `${shown.length} of ${findings.length} findings`;
+  $("#emptyState").hidden = shown.length > 0;
+}
+
+/* ---------- one finding ---------- */
+
+function pair(name, value) {
+  const line = el("div");
+  const what = el("dd");
+  what.append(value);
+  line.append(el("dt", "", name), what);
+  return line;
 }
 
 function openDrawer(id) {
   const finding = findings.find(f => f.id === id);
   if (!finding) return;
   currentFindingId = id;
-  lastFocusedElement = document.activeElement;
-  $("#drawerId").textContent = finding.id;
   $("#drawerTitle").textContent = finding.title;
   $("#drawerImpact").textContent = finding.impact;
   $("#drawerEvidence").textContent = finding.evidence;
   $("#drawerRemediation").textContent = finding.remediation;
-  const meta = $("#drawerMeta");
-  meta.replaceChildren();
-  const sev = el("span", `severity ${slug(finding.severity)}`, finding.severity);
-  meta.append(sev, el("span", `status ${slug(finding.status)}`, finding.status), el("span", "meta-chip", finding.asset), el("span", "meta-chip", finding.owner || "Unassigned"));
-  (finding.tags || []).forEach(tag => meta.append(el("span", "meta-chip", `#${tag}`)));
-  const refs = $("#drawerReferences");
-  refs.replaceChildren();
-  (finding.references || []).forEach(reference => {
-    const li = el("li");
+  const facts = [pair("Number", finding.id), pair("Severity", el("b", slug(finding.severity), finding.severity)), pair("State", finding.status), pair("Asset", finding.asset), pair("Owner", finding.owner || "No owner yet")];
+  if ((finding.tags || []).length) facts.push(pair("Tags", finding.tags.join(", ")));
+  $("#drawerMeta").replaceChildren(...facts);
+  const references = (finding.references || []).map(reference => {
+    const item = el("li");
     if (/^https?:\/\//i.test(reference)) {
       const link = el("a", "", reference);
       link.href = reference;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      li.append(link);
-    } else li.textContent = reference;
-    refs.append(li);
+      item.append(link);
+    } else item.textContent = reference;
+    return item;
   });
-  if (!refs.children.length) refs.append(el("li", "", "No external references provided."));
-  $("#drawerBackdrop").hidden = false;
-  $("#findingDrawer").hidden = false;
-  document.body.style.overflow = "hidden";
-  $("#closeDrawer").focus();
-}
-
-function closeDrawer() {
-  $("#drawerBackdrop").hidden = true;
-  $("#findingDrawer").hidden = true;
-  document.body.style.overflow = "";
-  currentFindingId = null;
-  lastFocusedElement?.focus();
+  $("#drawerReferences").replaceChildren(...(references.length ? references : [el("li", "", "None written down.")]));
+  $("#findingDrawer").showModal();
+  $("#findingDrawer .body").scrollTop = 0;
 }
 
 function openFindingForm(id = null) {
-  closeDrawer();
+  const finding = id && findings.find(f => f.id === id);
+  $("#findingDrawer").close();
   $("#findingForm").reset();
-  $("#findingId").value = "";
-  if (id) {
-    const finding = findings.find(f => f.id === id);
-    if (!finding) return;
-    $("#formMode").textContent = "EDIT RECORD";
-    $("#formTitle").textContent = "Edit finding";
-    $("#findingId").value = finding.id;
+  $("#findingId").value = finding ? finding.id : "";
+  $("#formTitle").textContent = finding ? "Edit the finding" : "New finding";
+  if (finding) {
     $("#findingTitle").value = finding.title;
     $("#findingSeverity").value = finding.severity;
     $("#findingStatus").value = finding.status;
@@ -281,45 +253,40 @@ function openFindingForm(id = null) {
     $("#findingRemediation").value = finding.remediation;
     $("#findingReferences").value = (finding.references || []).join(", ");
     $("#findingTags").value = (finding.tags || []).join(", ");
-  } else {
-    $("#formMode").textContent = "NEW RECORD";
-    $("#formTitle").textContent = "Create finding";
   }
   $("#findingDialog").showModal();
-  requestAnimationFrame(() => $("#findingTitle").focus());
-}
-
-function formValue(id) {
-  return $(id).value.trim();
+  $("#findingTitle").focus();
 }
 
 function nextFindingId() {
-  const max = findings.reduce((value, finding) => Math.max(value, Number((finding.id.match(/\d+/) || [0])[0])), 0);
-  return `F-${String(max + 1).padStart(3, "0")}`;
+  const last = findings.reduce((value, finding) => Math.max(value, Number((finding.id.match(/\d+/) || [0])[0])), 0);
+  return `F-${String(last + 1).padStart(3, "0")}`;
 }
 
 function saveFindingFromForm(event) {
   event.preventDefault();
-  const existingId = formValue("#findingId");
+  const text = id => $(id).value.trim();
+  const list = id => text(id).split(",").map(v => v.trim()).filter(Boolean);
+  const existing = text("#findingId");
   const record = {
-    id: existingId || nextFindingId(),
-    title: formValue("#findingTitle"),
+    id: existing || nextFindingId(),
+    title: text("#findingTitle"),
     severity: $("#findingSeverity").value,
     status: $("#findingStatus").value,
-    asset: formValue("#findingAsset"),
-    owner: formValue("#findingOwner"),
-    impact: formValue("#findingImpact"),
-    evidence: formValue("#findingEvidence"),
-    remediation: formValue("#findingRemediation"),
-    references: formValue("#findingReferences").split(",").map(v => v.trim()).filter(Boolean),
-    tags: formValue("#findingTags").split(",").map(v => v.trim()).filter(Boolean)
+    asset: text("#findingAsset"),
+    owner: text("#findingOwner"),
+    impact: text("#findingImpact"),
+    evidence: text("#findingEvidence"),
+    remediation: text("#findingRemediation"),
+    references: list("#findingReferences"),
+    tags: list("#findingTags")
   };
-  if (existingId) findings = findings.map(f => f.id === existingId ? record : f);
+  if (existing) findings = findings.map(f => f.id === existing ? record : f);
   else findings.unshift(record);
   saveFindings();
   renderAll();
   $("#findingDialog").close();
-  toast(existingId ? "Finding updated." : "Finding created.");
+  say(existing ? "The finding is changed." : `Saved as ${record.id}.`);
 }
 
 function deleteCurrentFinding() {
@@ -328,158 +295,114 @@ function deleteCurrentFinding() {
   saveFindings();
   renderAll();
   $("#confirmDialog").close();
-  closeDrawer();
-  toast("Finding deleted.");
+  $("#findingDrawer").close();
+  say("The finding is deleted.");
 }
+
+/* ---------- files ---------- */
 
 function exportData() {
   const payload = {
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     application: "Sentinel Studio",
-    disclaimer: "Assessment records only. This export does not represent active scanning or independent verification.",
+    disclaimer: "Assessment records only. This file is not the result of a scan and nothing in it was verified by the page.",
     engagement: { name: "Northstar Security Review", sampleData: true },
     findings
   };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = `sentinel-studio-export-${new Date().toISOString().slice(0, 10)}.json`;
   anchor.click();
   URL.revokeObjectURL(url);
-  toast("JSON export created.");
+  say("The file is in your downloads.");
 }
 
-function validImportedFinding(finding) {
-  const allowedSeverities = Object.keys(severityWeights);
-  const allowedStatuses = ["Open", "In progress", "Resolved", "Risk accepted"];
+function isFinding(finding) {
   return finding && typeof finding === "object" &&
     ["id", "title", "asset", "impact", "evidence", "remediation"].every(key => typeof finding[key] === "string") &&
-    allowedSeverities.includes(finding.severity) && allowedStatuses.includes(finding.status);
+    Object.keys(WEIGHTS).includes(finding.severity) && STATES.includes(finding.status);
 }
 
 function importData(file) {
   if (!file) return;
-  if (file.size > 2_000_000) { toast("Import rejected: file exceeds 2 MB.", "error"); return; }
+  if (file.size > 2_000_000) { say("The file is larger than 2 MB, so it was not read.", true); return; }
   const reader = new FileReader();
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
       const records = Array.isArray(parsed) ? parsed : parsed.findings;
-      if (!Array.isArray(records) || !records.every(validImportedFinding)) throw new Error("Invalid schema");
+      if (!Array.isArray(records) || !records.every(isFinding)) throw new Error("not an export");
+      const strings = value => Array.isArray(value) ? value.filter(v => typeof v === "string") : [];
       findings = records.map((record, index) => ({
         ...record,
         id: record.id || `F-${String(index + 1).padStart(3, "0")}`,
         owner: typeof record.owner === "string" ? record.owner : "",
-        tags: Array.isArray(record.tags) ? record.tags.filter(v => typeof v === "string") : [],
-        references: Array.isArray(record.references) ? record.references.filter(v => typeof v === "string") : []
+        tags: strings(record.tags),
+        references: strings(record.references)
       }));
       saveFindings();
       renderAll();
-      toast(`Imported ${findings.length} findings.`);
+      say(`${findings.length} ${findings.length === 1 ? "finding is" : "findings are"} read from the file.`);
     } catch {
-      toast("Import failed: choose a valid Sentinel Studio JSON export.", "error");
+      say("This is not a file that Sentinel Studio exported.", true);
     } finally {
       $("#fileInput").value = "";
     }
   };
-  reader.onerror = () => toast("Import failed: the file could not be read.", "error");
+  reader.onerror = () => say("The file could not be read.", true);
   reader.readAsText(file);
 }
 
-function toast(message, type = "") {
-  const notice = el("div", `toast ${type}`.trim(), message);
-  $("#toastRegion").append(notice);
-  setTimeout(() => notice.remove(), 3800);
+function say(message, wrong = false) {
+  const line = el("p", wrong ? "wrong" : "", message);
+  $("#toastRegion").append(line);
+  setTimeout(() => line.remove(), 3800);
 }
 
-function switchView(viewId) {
-  $$(".view").forEach(view => view.classList.toggle("active", view.id === viewId));
-  $$(".nav-link").forEach(link => link.classList.toggle("active", link.dataset.view === viewId));
-  $(".sidebar").classList.remove("open");
-  $("#menuButton").setAttribute("aria-expanded", "false");
-  history.replaceState(null, "", `#${viewId}`);
-  $(`#${viewId} h1`)?.focus({ preventScroll: true });
-  window.scrollTo({ top: 0, behavior: "smooth" });
+/* ---------- moving around ---------- */
+
+function showView() {
+  const wanted = location.hash.slice(1);
+  const view = $$(".view").find(v => v.id === wanted) || $("#dashboard");
+  if (view.classList.contains("active")) return;
+  $$(".view").forEach(v => v.classList.toggle("active", v === view));
+  $$("#views a").forEach(link => {
+    if (link.dataset.view === view.id) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  scrollTo(0, 0);
+  $("h1", view).focus({ preventScroll: true });
 }
 
 function initializeEvents() {
-  $$(".nav-link").forEach(link => link.addEventListener("click", () => switchView(link.dataset.view)));
-  $$(".go-findings").forEach(button => button.addEventListener("click", () => switchView("findings")));
-  $("#menuButton").addEventListener("click", () => {
-    const open = $(".sidebar").classList.toggle("open");
-    $("#menuButton").setAttribute("aria-expanded", String(open));
-  });
+  addEventListener("hashchange", showView);
   $("#searchInput").addEventListener("input", renderFindings);
   $("#statusFilter").addEventListener("change", renderFindings);
-  $$(".filter-chip").forEach(chip => chip.addEventListener("click", () => {
-    activeSeverity = chip.dataset.severity;
-    $$(".filter-chip").forEach(item => item.classList.toggle("active", item === chip));
+  $$("[data-severity]").forEach(button => button.addEventListener("click", () => {
+    activeSeverity = button.dataset.severity;
+    $$("[data-severity]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
     renderFindings();
   }));
   $("#newFinding").addEventListener("click", () => openFindingForm());
+  $("#editFinding").addEventListener("click", () => openFindingForm(currentFindingId));
   $("#findingForm").addEventListener("submit", saveFindingFromForm);
-  $$(".dialog-close").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
-  $("#closeDrawer").addEventListener("click", closeDrawer);
-  $("#drawerCloseButton").addEventListener("click", closeDrawer);
-  $("#drawerBackdrop").addEventListener("click", closeDrawer);
-  $("#editFinding").addEventListener("click", () => {
-    const id = currentFindingId;
-    openFindingForm(id);
-  });
   $("#deleteFinding").addEventListener("click", () => $("#confirmDialog").showModal());
-  $("#cancelDelete").addEventListener("click", () => $("#confirmDialog").close());
   $("#confirmDelete").addEventListener("click", deleteCurrentFinding);
+  $$("[data-close]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
+  $("#findingDrawer").addEventListener("click", event => { if (event.target === event.currentTarget) event.currentTarget.close(); });
   $("#exportButton").addEventListener("click", exportData);
   $("#importButton").addEventListener("click", () => $("#fileInput").click());
   $("#fileInput").addEventListener("change", event => importData(event.target.files[0]));
   $("#printButton").addEventListener("click", () => window.print());
-  $("#openAbout").addEventListener("click", () => $("#aboutDialog").showModal());
-  $$(".accordion-toggle").forEach(toggle => toggle.addEventListener("click", () => {
-    const content = toggle.nextElementSibling;
-    const open = content.classList.toggle("open");
-    toggle.setAttribute("aria-expanded", String(open));
-    toggle.querySelector("span").textContent = open ? "−" : "＋";
+  $$("[data-node]").forEach(node => node.addEventListener("click", () => {
+    $$("[data-node]").forEach(item => item.setAttribute("aria-pressed", String(item === node)));
+    $("#pathExplanation").replaceChildren(el("h2", "", node.dataset.node), el("p", "", pathNotes[node.dataset.node]));
   }));
-  const pathCopy = {
-    "Public web portal": "The fictional internet-facing application is the modeled starting point. Exposure alone is not a vulnerability.",
-    "Weak session policy": "A long session window may preserve access longer than intended if a valid session is separately obtained.",
-    "Verbose API errors": "Excess technical detail may improve an adversary’s understanding, but does not itself grant access.",
-    "Authenticated account": "This conceptual pivot assumes legitimate authentication has already occurred; the assessment did not attempt account compromise.",
-    "Sensitive records": "Potential confidentiality impact depends on authorization boundaries and data accessible to the affected account.",
-    "Account actions": "Potential integrity impact depends on privileges and safeguards such as re-authentication and transaction confirmation."
-  };
-  $$(".attack-node").forEach(node => node.addEventListener("click", () => {
-    $$(".attack-node").forEach(item => item.classList.toggle("active", item === node));
-    $("#pathExplanation").replaceChildren(el("strong", "", node.dataset.node), el("p", "", pathCopy[node.dataset.node]));
-  }));
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !$("#findingDrawer").hidden) closeDrawer();
-  });
 }
 
-/*
- * Future scanner adapter boundary:
- * An authorized scanner integration may implement normalize(raw): Finding[] and
- * metadata(): { name, version, importedAt }. Keep collection outside this static
- * application; adapters must only transform user-supplied exports and must never
- * initiate network probes. Validate normalized records before adding them here.
- *
- * class ScannerAdapter {
- *   normalize(rawExport) { throw new Error("Adapter must implement normalize"); }
- *   metadata() { return { name: "Unknown adapter", version: "0" }; }
- * }
- */
-
-function initialize() {
-  document.documentElement.classList.add("js");
-  document.querySelector(".static-mode-note")?.remove();
-  $("#snapshotDate").textContent = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date());
-  initializeEvents();
-  renderAll();
-  const initial = location.hash.slice(1);
-  if (["dashboard", "findings", "scope", "attack", "knowledge"].includes(initial)) switchView(initial);
-}
-
-initialize();
+document.documentElement.classList.add("js");
+initializeEvents();
+renderAll();
+showView();

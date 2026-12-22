@@ -1,28 +1,21 @@
-# Security Policy
+# Security
 
-## Reporting a vulnerability
+## Report a problem
 
-Please report a suspected vulnerability privately through the repository's GitHub **Security → Report a vulnerability** feature. Do not include secrets, personal data, production assessment evidence, or details that are unnecessary to reproduce the issue.
+Open the Security tab of this repository and choose "Report a vulnerability". The report stays private. Leave out passwords, personal data and anything from a real assessment.
 
-Allow a reasonable period for triage and remediation before public disclosure. Maintainers will acknowledge a report when possible, assess its impact, and coordinate next steps. Public issues are appropriate for non-sensitive defects and feature requests only.
+Faults that carry no risk can go in a public issue.
 
-## Security model
+## How the page treats your data
 
-Sentinel Studio is a client-side reporting application:
+- It makes no network requests and has no server behind it.
+- The findings are kept in the local storage of the browser. They are not encrypted, and anyone who can use the same browser profile can read them.
+- An imported file is checked for its size and its fields, and its text is put on the page as text, never as HTML.
+- Links in a finding open in a new tab that has no access to this one.
+- A file you export and a report you print are yours to protect.
 
-- It makes no network requests and has no server component.
-- It does not perform discovery, scanning, exploitation, or verification.
-- Finding records are stored in browser local storage.
-- JSON import is size-limited, schema-checked, and rendered through DOM text properties.
-- External finding references open in a separate tab with opener isolation.
-- Data exported or printed by a user may be sensitive and is outside the application's control.
+If your organisation asks for encryption, access control or an audit trail, use a system built for that.
 
-Local storage is not encrypted and is accessible to users and software with access to the same browser profile. Do not store secrets, credentials, raw tokens, unnecessary personal data, or unredacted sensitive evidence. Use a managed assessment platform when organizational requirements call for encryption, access control, audit logging, retention enforcement, or multi-user workflows.
+## Versions
 
-## Supported versions
-
-Security fixes are applied to the latest version on the default branch. This static project does not maintain older release branches.
-
-## Appropriate use
-
-Use the dashboard only for authorized assessment documentation. Sample records are fictional and must not be represented as findings from a real organization.
+Fixes go to the latest version on the main branch.
