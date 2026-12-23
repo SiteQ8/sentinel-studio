@@ -90,6 +90,7 @@ const isOpen = finding => !CLOSED.includes(finding.status);
 let findings = loadFindings();
 let currentFindingId = null;
 let activeSeverity = "All";
+let onPaper = false;
 
 function loadFindings() {
   try {
@@ -172,7 +173,9 @@ function renderOverview() {
 
 /* ---------- register ---------- */
 
+// The paper gets the whole register. A report that leaves out what the filter happens to hide would mislead whoever reads it.
 function filteredFindings() {
+  if (onPaper) return findings;
   const query = $("#searchInput").value.trim().toLowerCase();
   const status = $("#statusFilter").value;
   return findings.filter(f => {
@@ -396,6 +399,7 @@ function initializeEvents() {
   $("#importButton").addEventListener("click", () => $("#fileInput").click());
   $("#fileInput").addEventListener("change", event => importData(event.target.files[0]));
   $("#printButton").addEventListener("click", () => window.print());
+  [["beforeprint", true], ["afterprint", false]].forEach(([event, value]) => addEventListener(event, () => { onPaper = value; renderFindings(); }));
   $$("[data-node]").forEach(node => node.addEventListener("click", () => {
     $$("[data-node]").forEach(item => item.setAttribute("aria-pressed", String(item === node)));
     $("#pathExplanation").replaceChildren(el("h2", "", node.dataset.node), el("p", "", pathNotes[node.dataset.node]));
