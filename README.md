@@ -1,19 +1,16 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
-    <img src="about/logo.svg" height="84" alt="Sentinel Studio">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="about/mark.svg" width="36" height="36" alt="" align="center"> Sentinel Studio
 
-# Sentinel Studio
+<!-- film -->
+![Ten seconds of Sentinel Studio: a finding is written down, the risk score moves from 54 to 57, and the report is printed](about/flow.gif)
+
+Record the findings of an assessment with their evidence, then print the report.
+
+**[Open it](https://siteq8.github.io/sentinel-studio/)** | [How it works](https://siteq8.github.io/sentinel-studio/about/) | [بالعربية](#بالعربية)
+<!-- /film -->
 
 Sentinel Studio is a page for writing up a security assessment. Each finding goes in with its impact, its evidence, its owner and its state. The page puts the open ones in order, works out a score and prints a report. It has no server and sends nothing anywhere.
 
-Open it at **https://siteq8.github.io/sentinel-studio/**. It starts with a sample, the review of a made up company called Northstar.
-
-![The overview with the sample assessment](about/shot-en.webp)
+It starts with a sample, the review of a made-up company called Northstar. For a review of your own, press **Start your own**, give it a name, and the register is empty.
 
 ## Run it on your own machine
 
@@ -43,7 +40,7 @@ Every open finding has a weight: critical 10, high 7, medium 4, low 2, informati
 
 ## Import, export and print
 
-**Export** saves every finding to a JSON file. **Import** reads such a file, or a plain list of findings, up to 2 MB, and replaces what is on the page. A record that lacks a required field is refused, and then nothing is imported.
+**Export** saves every finding to a JSON file with the name of the assessment. **Import** reads such a file, or a plain list of findings, up to 2 MB, and replaces what is on the page. A record that lacks a required field is refused, and then nothing is imported.
 
 ```json
 {
@@ -67,52 +64,41 @@ Every open finding has a weight: critical 10, high 7, medium 4, low 2, informati
 
 `severity` is Critical, High, Medium, Low or Informational. `status` is Open, In progress, Resolved or Risk accepted. `owner`, `references` and `tags` may be left out.
 
-**Print** gives the overview and the register, on paper or as a PDF.
+**Print** gives the overview, the whole register, whatever the filter shows, and then every finding in full with its evidence and what to do, on paper or as a PDF.
 
 ## Limits
 
 - It records what people found. It does not scan, test or verify anything.
 - The score is a mean, so many small findings bring it down. Read it beside the list, never alone.
-- The scope, the coverage figures and the attack path are text in `index.html`. Change them there to describe your own review, and change the name of the engagement in `exportData` in `app.js`.
-- The printed report has one line for each finding, without its evidence and its steps.
-- The findings are kept in the local storage of one browser, under `sentinel-studio-findings-v1`. They are not encrypted and are lost when the site data is cleared, so export your work and leave out passwords and personal data.
+- The scope, the coverage figures and the attack path describe the sample and are text in `index.html`. They are hidden in an assessment of your own, so write its dates and its scope in the report yourself.
+- The findings are kept in the local storage of one browser, under `sentinel-studio-findings-v1`, and the name of the assessment under `sentinel-studio-assessment-v1`. They are not encrypted and are lost when the site data is cleared, so export your work and leave out passwords and personal data.
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-Sentinel Studio is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+How a finding is written up, and what is agreed before a test, are in chapter 20 of my textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The order of treatment and who may accept a risk are in chapter 5.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The fields added to the register, and changes in how the score is worked out, show what the section of the book on managing findings to closure should say. It adds:
-
-- The order of treatment by severity, and who may accept a risk and until when (chapter 5, Principles of Security Engineering and Risk)
-- A pattern for writing up a finding from a test: its impact, its evidence, its owner and the steps that close it (chapter 20, Offensive Security and Assurance)
-- What is agreed before a test: the scope, the dates and what the tester must not do (chapter 20, Offensive Security and Assurance)
-
-The [About page](https://siteq8.github.io/sentinel-studio/about/) shows where each of these lands in the book.
+Sentinel Studio is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+سجل ملاحظات التقييم الأمني بأدلتها واطبع التقرير.
 
-&rlm;Sentinel Studio سجل في المتصفح لمن يجري تقييما أمنيا، يكتب فيه كل ملاحظة بدليلها والمسؤول عنها، ثم يطبع تقريره.
+**[افتحها](https://siteq8.github.io/sentinel-studio/)** | [شرحها](https://siteq8.github.io/sentinel-studio/about/ar/)
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+كيف تكتب الملاحظة وما يتفق عليه قبل الاختبار في الفصل 9 من كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/)، وترتيب المعالجة ومن يقبل الخطر في الفصل 3.
 
-تدل الحقول التي تزاد في السجل وطريقة حساب الدرجة على ما ينبغي أن يذكره الكتاب في كتابة الملاحظات.
-
-- ترتيب المعالجة بحسب الخطورة، ومتى يقبل الخطر ومن يقرر ذلك (الفصل 3، إدارة المخاطر)
-- نموذج لكتابة ملاحظة اختبار الاختراق: أثرها ودليلها والمسؤول عنها وخطوات إصلاحها (الفصل 9، أمن التطبيقات والتطوير الآمن)
-- ما يتفق عليه قبل الاختبار من نطاق وتواريخ وما لا يجوز فعله (الفصل 9، أمن التطبيقات والتطوير الآمن)
-
-في [صفحة عن الأداة](https://siteq8.github.io/sentinel-studio/about/ar/) موضع كل إضافة من فصول الكتاب.
+&rlm;Sentinel Studio من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 

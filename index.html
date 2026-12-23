@@ -6,7 +6,7 @@
 <title>Sentinel Studio, a register for assessment findings</title>
 <meta name="description" content="A page for writing up a security assessment: the findings with their evidence and owners, a score, and a report to print. Everything stays in your browser.">
 <meta name="author" content="Ali AlEnezi">
-<meta name="theme-color" content="#1f2a44">
+<meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="https://siteq8.github.io/sentinel-studio/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Sentinel Studio">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://siteq8.github.io/sentinel-studio/">
 <link rel="icon" type="image/svg+xml" href="about/mark.svg">
 <link rel="stylesheet" href="styles.css">
-<meta property="og:image" content="https://siteq8.github.io/sentinel-studio/about/share.jpg">
+<meta property="og:image" content="https://siteq8.github.io/sentinel-studio/about/share-en.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="about/guide.css">
 </head>
@@ -26,12 +26,12 @@
     <nav id="views" aria-label="Views">
       <a href="#dashboard" data-view="dashboard" aria-current="page">Overview</a>
       <a href="#findings" data-view="findings">Findings <span class="count"><span id="navFindingCount">5</span><span class="sr"> open</span></span></a>
-      <a href="#scope" data-view="scope">Scope</a>
-      <a href="#attack" data-view="attack">Attack paths</a>
+      <a href="#scope" data-view="scope" data-sample>Scope</a>
+      <a href="#attack" data-view="attack" data-sample>Attack paths</a>
       <a href="#knowledge" data-view="knowledge">Guidance</a>
     </nav>
     <div class="links">
-      <a class="sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a>
+      <a class="sq-l" href="about/"><span data-l="ar" lang="ar">كيف يعمل</span><span data-l="en" lang="en">How it works</span></a>
       <button type="button" class="sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
       <a href="https://github.com/SiteQ8/sentinel-studio">GitHub</a>
     </div>
@@ -39,8 +39,9 @@
 
   <div class="work">
     <div class="bar">
-      <p class="job"><strong>Northstar Security Review</strong> <span>Sample data, all of it made up</span></p>
+      <p class="job"><strong id="jobName">Northstar Security Review</strong> <span id="jobNote">Sample data, all of it made up</span></p>
       <div class="actions" id="actions">
+        <button type="button" class="btn quiet" id="newJob">Start your own</button>
         <button type="button" class="btn quiet" id="importButton">Import</button>
         <button type="button" class="btn quiet" id="printButton">Print</button>
         <button type="button" class="btn" id="exportButton">Export</button>
@@ -53,7 +54,7 @@
 
       <section class="view active" id="dashboard" aria-labelledby="dashboardTitle">
         <div class="head">
-          <div><h1 id="dashboardTitle" tabindex="-1">Where the assessment stands</h1><p>What is open, how serious it is, and what to fix first.</p></div>
+          <div><h1 id="dashboardTitle" tabindex="-1">Where the assessment stands</h1></div>
         </div>
         <div class="two">
           <div>
@@ -96,7 +97,7 @@
                 <div class="open"><dt>Open</dt><dd id="openCount">5</dd></div>
               </dl>
             </section>
-            <section class="part">
+            <section class="part" data-sample>
               <h2>How much was covered</h2>
               <div class="bars wide">
                 <div><span>Identity and access</span><div class="track"><i style="--w:88%"></i></div><b>88%</b></div>
@@ -133,15 +134,16 @@
             <tr><td><button type="button">Sessions stay open longer than the policy allows</button><small>F-001</small></td><td><b class="high">High</b></td><td>portal.northstar.example</td><td>Open</td><td>Identity Team</td></tr>
             <tr><td><button type="button">Cloud administrators sign in without phishing-resistant MFA</button><small>F-002</small></td><td><b class="critical">Critical</b></td><td>ns-production</td><td>In progress</td><td>Cloud Platform</td></tr>
             <tr><td><button type="button">API errors show the names of internal components</button><small>F-003</small></td><td><b class="medium">Medium</b></td><td>api.northstar.example</td><td>Open</td><td>API Engineering</td></tr>
-            <tr><td><button type="button">The content security policy trusts too many script sources</button><small>F-004</small></td><td><b class="medium">Medium</b></td><td>portal.northstar.example</td><td>Risk accepted</td><td>Web Platform</td></tr>
-            <tr><td><button type="button">Accounts of people who left are still active</button><small>F-005</small></td><td><b class="high">High</b></td><td>id.northstar.example</td><td>Resolved</td><td>People Operations</td></tr>
+            <tr class="shut"><td><button type="button">The content security policy trusts too many script sources</button><small>F-004</small></td><td><b class="medium">Medium</b></td><td>portal.northstar.example</td><td>Risk accepted</td><td>Web Platform</td></tr>
+            <tr class="shut"><td><button type="button">Accounts of people who left are still active</button><small>F-005</small></td><td><b class="high">High</b></td><td>id.northstar.example</td><td>Resolved</td><td>People Operations</td></tr>
             <tr><td><button type="button">No contact is published for reporting a security problem</button><small>F-006</small></td><td><b class="low">Low</b></td><td>portal.northstar.example</td><td>Open</td><td>Security</td></tr>
             <tr><td><button type="button">Logs are deleted before an investigation would need them</button><small>F-007</small></td><td><b class="medium">Medium</b></td><td>ns-production</td><td>In progress</td><td>Detection Team</td></tr>
-            <tr><td><button type="button">Some software components have no named owner</button><small>F-008</small></td><td><b class="low">Low</b></td><td>api.northstar.example</td><td>Resolved</td><td>AppSec</td></tr>
+            <tr class="shut"><td><button type="button">Some software components have no named owner</button><small>F-008</small></td><td><b class="low">Low</b></td><td>api.northstar.example</td><td>Resolved</td><td>AppSec</td></tr>
           </tbody>
         </table>
         <p class="none" id="emptyState" hidden>No finding matches. Try another word, or choose All.</p>
         <p class="under"><span id="resultCount">8 of 8 findings</span> <span>Saved in this browser</span></p>
+        <div class="full" id="inFull"></div>
       </section>
 
       <section class="view" id="scope" aria-labelledby="scopeTitle">
@@ -176,7 +178,7 @@
               <tr><td>portal.northstar.example</td><td>The website customers use</td><td>Web</td></tr>
               <tr><td>api.northstar.example</td><td>The public REST API</td><td>API</td></tr>
               <tr><td>ns-production</td><td>The settings of the cloud tenant</td><td>Cloud</td></tr>
-              <tr><td>id.northstar.example</td><td>The sign in service for staff</td><td>Identity</td></tr>
+              <tr><td>id.northstar.example</td><td>The sign-in service for staff</td><td>Identity</td></tr>
             </tbody>
           </table>
           <p class="soft small">This view is text in index.html. Change it there to describe your own assessment.</p>
@@ -276,6 +278,17 @@
   <div class="top"><h2 id="askTitle">Delete this finding?</h2></div>
   <div class="body"><p>It is removed from this browser and cannot be brought back.</p></div>
   <div class="foot"><button type="button" class="btn quiet" data-close>Keep it</button><button type="button" class="btn danger" id="confirmDelete">Delete</button></div>
+</dialog>
+
+<dialog class="ask" id="jobDialog" aria-labelledby="jobTitle">
+  <form id="jobForm">
+    <div class="top"><h2 id="jobTitle">Start your own assessment</h2></div>
+    <div class="body">
+      <label class="field"><span>Its name</span><input id="jobInput" required maxlength="80" placeholder="It stands at the top of the report"></label>
+      <p id="jobWarning"></p>
+    </div>
+    <div class="foot"><button type="button" class="btn quiet" data-close>Cancel</button><button type="button" class="btn quiet" id="backToSample">Open the sample</button><button type="submit" class="btn">Start</button></div>
+  </form>
 </dialog>
 
 <div class="said" id="toastRegion" role="status"></div>

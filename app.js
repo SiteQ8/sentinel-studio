@@ -1,11 +1,14 @@
 "use strict";
 
 const STORAGE_KEY = "sentinel-studio-findings-v1";
+const JOB_KEY = "sentinel-studio-assessment-v1";
 const WEIGHTS = { Critical: 10, High: 7, Medium: 4, Low: 2, Informational: 0 };
 const STATES = ["Open", "In progress", "Resolved", "Risk accepted"];
 const CLOSED = ["Resolved", "Risk accepted"];
 
-// The sample assessment. Northstar and everything in it are made up.
+// The sample assessment. Northstar and everything in it are made up. The scope, the attack path and the coverage
+// in index.html describe Northstar as well, so they show with the sample alone.
+const sampleJob = { name: "Northstar Security Review", sample: true };
 const sampleFindings = [
   {
     id: "F-001", title: "Sessions stay open longer than the policy allows", severity: "High", asset: "portal.northstar.example",
@@ -87,10 +90,19 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const slug = value => value.toLowerCase().replace(/\s+/g, "-");
 const isOpen = finding => !CLOSED.includes(finding.status);
 
+let job = loadJob();
 let findings = loadFindings();
 let currentFindingId = null;
 let activeSeverity = "All";
 let onPaper = false;
+
+function loadJob() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(JOB_KEY));
+    if (stored && typeof stored.name === "string") return { name: stored.name, sample: stored.sample === true };
+  } catch { /* nothing usable is stored, so the sample is shown */ }
+  return sampleJob;
+}
 
 function loadFindings() {
   try {
@@ -103,6 +115,7 @@ function loadFindings() {
 function saveFindings() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(findings));
+    localStorage.setItem(JOB_KEY, JSON.stringify(job));
   } catch {
     say("The browser did not save the change.", true);
   }
@@ -125,9 +138,18 @@ function opener(finding) {
 /* ---------- overview ---------- */
 
 function renderAll() {
+  renderJob();
   renderFindings();
   renderOverview();
   $("#navFindingCount").textContent = findings.filter(isOpen).length;
+}
+
+function renderJob() {
+  $("#jobName").textContent = job.name;
+  $("#jobNote").textContent = job.sample ? "Sample data, all of it made up" : "Kept in this browser alone";
+  $("#newJob").textContent = job.sample ? "Start your own" : "Start another";
+  $$("[data-sample]").forEach(node => { node.hidden = !job.sample; });
+  if (!job.sample && $("#scope.active, #attack.active")) location.hash = "dashboard";
 }
 
 function renderOverview() {
@@ -140,7 +162,7 @@ function renderOverview() {
   $$("#riskScale li").forEach((item, index) => item.classList.toggle("here", index === level));
   $("#riskDescription").textContent = open.length
     ? `${open.length} ${open.length === 1 ? "finding is" : "findings are"} open. The score is the mean of their weights: critical\u00a010, high\u00a07, medium\u00a04 and low\u00a02.`
-    : "No finding is open.";
+    : findings.length ? "No finding is open." : "Nothing is written down yet.";
 
   const counts = Object.keys(WEIGHTS).map(severity => [severity, open.filter(f => f.severity === severity).length])
     .filter(([severity, count]) => count || severity !== "Informational");
@@ -190,7 +212,7 @@ function filteredFindings() {
 function renderFindings() {
   const shown = filteredFindings();
   $("#findingsTable").replaceChildren(...shown.map(finding => {
-    const row = el("tr");
+    const row = el("tr", isOpen(finding) ? "" : "shut");
     const title = el("td");
     title.append(opener(finding), el("small", "", finding.id));
     const severity = el("td");
@@ -201,6 +223,38 @@ function renderFindings() {
   }));
   $("#resultCount").textContent = `${shown.length} of ${findings.length} findings`;
   $("#emptyState").hidden = shown.length > 0;
+  $("#emptyState").textContent = findings.length ? "No finding matches. Try another word, or choose All." : "The register is empty. Press New finding to write the first one.";
+  $("#inFull").replaceChildren(...(onPaper ? findings.map(inFull) : []));
+}
+
+// The register has one line for each finding, and after it the paper gets each one with its evidence and what to do.
+function inFull(finding) {
+  const article = el("article");
+  const facts = [finding.severity, finding.status, finding.asset, finding.owner || "no owner yet"].join(", ");
+  article.append(el("h2", "", `${finding.id} ${finding.title}`), el("p", "facts", facts));
+  const parts = [["Impact", finding.impact], ["Evidence", finding.evidence], ["What to do", finding.remediation], ["References", (finding.references || []).join("\n")]];
+  parts.filter(([, text]) => text).forEach(([name, text]) => article.append(el("h3", "", name), el("p", "", text)));
+  return article;
+}
+
+/* ---------- the assessment ---------- */
+
+function openJobForm() {
+  $("#jobForm").reset();
+  $("#jobWarning").textContent = job.sample
+    ? "The register starts empty. The sample goes, with its scope and its attack path, and you can open it again from here."
+    : `The ${findings.length === 1 ? "finding" : `${findings.length} findings`} of ${job.name} ${findings.length === 1 ? "leaves" : "leave"} this browser. Export them first if you still need them.`;
+  $("#jobWarning").hidden = !job.sample && !findings.length;
+  $("#backToSample").hidden = job.sample;
+  $("#jobDialog").showModal();
+}
+
+function startJob(next, records) {
+  job = next;
+  findings = records;
+  saveFindings();
+  renderAll();
+  $("#jobDialog").close();
 }
 
 /* ---------- one finding ---------- */
@@ -311,7 +365,7 @@ function exportData() {
     exportedAt: new Date().toISOString(),
     application: "Sentinel Studio",
     disclaimer: "Assessment records only. This file is not the result of a scan and nothing in it was verified by the page.",
-    engagement: { name: "Northstar Security Review", sampleData: true },
+    engagement: { name: job.name, sampleData: job.sample },
     findings
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
@@ -346,6 +400,9 @@ function importData(file) {
         tags: strings(record.tags),
         references: strings(record.references)
       }));
+      // an export carries the name of its assessment, and a plain list takes the name of its file
+      const from = parsed.engagement;
+      job = from && typeof from.name === "string" ? { name: from.name.slice(0, 80), sample: from.sampleData === true } : { name: file.name.replace(/\.json$/i, "").slice(0, 80), sample: false };
       saveFindings();
       renderAll();
       say(`${findings.length} ${findings.length === 1 ? "finding is" : "findings are"} read from the file.`);
@@ -369,7 +426,7 @@ function say(message, wrong = false) {
 
 function showView() {
   const wanted = location.hash.slice(1);
-  const view = $$(".view").find(v => v.id === wanted) || $("#dashboard");
+  const view = $$(".view").find(v => v.id === wanted && (job.sample || !["scope", "attack"].includes(wanted))) || $("#dashboard");
   if (view.classList.contains("active")) return;
   $$(".view").forEach(v => v.classList.toggle("active", v === view));
   $$("#views a").forEach(link => {
@@ -396,6 +453,9 @@ function initializeEvents() {
   $("#confirmDelete").addEventListener("click", deleteCurrentFinding);
   $$("[data-close]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
   $("#findingDrawer").addEventListener("click", event => { if (event.target === event.currentTarget) event.currentTarget.close(); });
+  $("#newJob").addEventListener("click", openJobForm);
+  $("#jobForm").addEventListener("submit", event => { event.preventDefault(); startJob({ name: $("#jobInput").value.trim() || "Security assessment", sample: false }, []); });
+  $("#backToSample").addEventListener("click", () => startJob(sampleJob, JSON.parse(JSON.stringify(sampleFindings))));
   $("#exportButton").addEventListener("click", exportData);
   $("#importButton").addEventListener("click", () => $("#fileInput").click());
   $("#fileInput").addEventListener("change", event => importData(event.target.files[0]));
