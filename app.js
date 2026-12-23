@@ -142,7 +142,8 @@ function renderOverview() {
     ? `${open.length} ${open.length === 1 ? "finding is" : "findings are"} open. The score is the mean of their weights: critical\u00a010, high\u00a07, medium\u00a04 and low\u00a02.`
     : "No finding is open.";
 
-  const counts = ["Critical", "High", "Medium", "Low"].map(severity => [severity, open.filter(f => f.severity === severity).length]);
+  const counts = Object.keys(WEIGHTS).map(severity => [severity, open.filter(f => f.severity === severity).length])
+    .filter(([severity, count]) => count || severity !== "Informational");
   const most = Math.max(...counts.map(([, count]) => count), 1);
   $("#severityBars").replaceChildren(...counts.map(([severity, count]) => {
     const row = el("div");
